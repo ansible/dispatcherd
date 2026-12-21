@@ -54,7 +54,8 @@
     "process_manager_cls": "typing.Literal['ProcessManager', 'ForkServerManager', 'SpawnServerManager']"
   },
   "publish": {
-    "default_broker": "str"
+    "default_broker": "str",
+    "default_control_broker": "str"
   },
   "worker": {
     "worker_kwargs": {
