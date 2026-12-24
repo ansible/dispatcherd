@@ -196,6 +196,6 @@ def generate_settings_schema(settings: LazySettings = global_settings) -> dict:
     for producer_cls, producer_kwargs in settings.producers.items():
         ret['producers'][producer_cls] = schema_for_cls(getattr(producers, producer_cls))
 
-    ret['publish'] = {'default_broker': 'str'}
+    ret['publish'] = {'default_broker': 'str', 'default_control_broker': 'str'}
 
     return ret

@@ -48,3 +48,6 @@ def test_schema_is_current():
         schema_contents = sch_f.read()
     schema_data = json.loads(schema_contents)
     assert schema_data == expect_schema
+    assert 'default_broker' in schema_data['publish']
+    assert 'default_control_broker' in schema_data['publish']
+    assert set(demo_data.get('publish', {})).issubset(schema_data['publish'])
