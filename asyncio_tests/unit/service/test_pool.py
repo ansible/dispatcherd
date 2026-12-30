@@ -93,6 +93,29 @@ async def test_read_results_forever_logs_and_skips_messages_missing_keys(caplog)
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stale_event", ["ready", "shutdown", "control", "done"])
+async def test_read_results_forever_skips_removed_worker(caplog, stale_event):
+    process_manager = mock.Mock()
+    process_manager.read_finished = mock.AsyncMock(side_effect=[{"worker": 1, "event": stale_event}, {"worker": 2, "event": "ready"}, "stop"])
+    shared = SharedAsyncObjects()
+    pool = WorkerPool(process_manager=process_manager, shared=shared, min_workers=0, max_workers=0)
+    pool.workers.add_worker(mock.Mock(worker_id=1))
+    pool.workers.remove_by_id(1)
+    active_worker = mock.Mock(worker_id=2, status="initialized")
+    pool.workers.add_worker(active_worker)
+    pool.drain_queue = mock.AsyncMock()
+    dispatcher = mock.Mock(spec=DispatcherMain)
+    caplog.set_level(logging.WARNING, logger="dispatcherd.service.pool")
+    await asyncio.wait_for(pool.read_results_forever(dispatcher), timeout=1)
+    assert "Ignoring result from unknown worker 1" in caplog.text
+    assert active_worker.status == "ready"
+    assert pool.events.workers_ready.is_set()
+    assert not shared.exit_event.is_set()
+    pool.drain_queue.assert_awaited_once()
+    dispatcher.get_control_result.assert_not_called()
+
+
+@pytest.mark.asyncio
 async def test_scale_to_min(pool_factory):
     "Create 5 workers to fill up to the minimum"
     pool = pool_factory(min_workers=5, max_workers=5)

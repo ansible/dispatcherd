@@ -831,7 +831,11 @@ class WorkerPool(WorkerPoolProtocol):
 
             worker_id = int(message["worker"])
             event = message["event"]
-            worker = self.workers.get_by_id(worker_id)
+            try:
+                worker = self.workers.get_by_id(worker_id)
+            except KeyError:
+                logger.warning("Ignoring result from unknown worker %s", worker_id)
+                continue
 
             if event == 'ready':
                 worker.status = 'ready'
