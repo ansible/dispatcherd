@@ -28,7 +28,7 @@ class CallbackHolder:
         except Exception:
             if self.exit_event:
                 self.exit_event.set()
-            raise
+            logger.exception('Task %s failed', task.get_name())
 
 
 def ensure_fatal(task: asyncio.Task, exit_event: Optional[asyncio.Event] = None) -> asyncio.Task:
