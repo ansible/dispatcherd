@@ -27,14 +27,20 @@ async def will_fail_soon():
 
 
 @pytest.mark.asyncio
-async def test_capture_later_task_failure():
+async def test_capture_later_task_failure(caplog):
     event = asyncio.Event()
     assert not event.is_set()
-    aio_task = asyncio.create_task(will_fail_soon())
+    aio_task = asyncio.create_task(will_fail_soon(), name='broker_producer')
     with pytest.raises(RuntimeError):
         ensure_fatal(aio_task, exit_event=event)
         await aio_task
     assert event.is_set()
+    errors = [record for record in caplog.records if record.levelno == logging.ERROR]
+    assert len(errors) == 1
+    assert errors[0].name == 'dispatcherd.service.asyncio_tasks'
+    assert 'broker_producer' in errors[0].getMessage()
+    assert errors[0].exc_info is not None
+    assert errors[0].exc_info[1] is aio_task.exception()
 
 
 async def good_task():
